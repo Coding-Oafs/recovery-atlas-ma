@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 import seed from "../../data/resources.json";
 
-test.use({ timezoneId: "America/New_York" });
+test.use({ timezoneId: "America/New_York", serviceWorkers: "block" });
 
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/**", (route) => route.fulfill({ json: null }));
+  await page.route("**/sw.js", (route) => route.abort());
   await page.route("https://tiles.openfreemap.org/**", (route) =>
     route.abort(),
   );
@@ -15,6 +16,9 @@ test("a guest can look up a ZIP and reach directions for tonight's meeting", asy
   page,
 }) => {
   await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => Boolean(history.state?.atlasDirectory)))
+    .toBe(true);
   await page.getByRole("button", { name: "Find a meeting tonight" }).click();
   await page
     .getByRole("textbox", { name: "City and state or ZIP code", exact: true })
@@ -95,6 +99,7 @@ test("late search offers tomorrow and online without requesting location for onl
 
 test("a search retry preserves the second page and Back restores its selected card", async ({
   page,
+  context,
 }) => {
   const resource = seed.find((entry) => entry.id === "aa-fireside")!;
   let failures = 0;
@@ -104,7 +109,7 @@ test("a search retry preserves the second page and Back restores its selected ca
     name: `Test meeting ${index + 1}`,
     id: `finder-fixture-${index + 1}`,
   }));
-  await page.route("**/api/search", async (route) => {
+  await context.route("**/api/search", async (route) => {
     const { offset, limit, asOf, filters } = route.request().postDataJSON();
     if (filters.meetingWindow === "tonight" && offset === 20) {
       secondPageClocks.push(asOf);
@@ -128,8 +133,17 @@ test("a search retry preserves the second page and Back restores its selected ca
     });
   });
   await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => Boolean(history.state?.atlasDirectory)))
+    .toBe(true);
   await page.getByRole("button", { name: "Find a meeting tonight" }).click();
+  const firstPage = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/search") &&
+      response.request().postDataJSON().filters?.meetingWindow === "tonight",
+  );
   await page.getByRole("button", { name: "Find online tonight" }).click();
+  await expect((await firstPage).json()).resolves.toMatchObject({ total: 21 });
   await expect(page.locator(".meeting-search-summary")).toContainText(
     "Online meetings",
   );

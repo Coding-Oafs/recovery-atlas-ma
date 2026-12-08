@@ -1,8 +1,11 @@
 import { test, expect } from "@playwright/test";
 import seed from "../../data/resources.json";
 
+test.use({ serviceWorkers: "block" });
+
 test("a guest can reorder, copy and print a two-resource plan", async ({
   page,
+  context,
 }) => {
   const meeting = {
     ...seed.find((r) => r.meeting)!,
@@ -35,6 +38,7 @@ test("a guest can reorder, copy and print a two-resource plan", async ({
     });
   });
   await page.route("**/api/auth/**", (route) => route.fulfill({ json: null }));
+  await page.route("**/sw.js", (route) => route.abort());
   await page.route("**/api/facets", (route) => route.fulfill({ json: {} }));
   await page.route("**/api/map", (route) =>
     route.fulfill({ json: { pins: [], represented: 0 } }),
@@ -42,7 +46,7 @@ test("a guest can reorder, copy and print a two-resource plan", async ({
   await page.route("https://tiles.openfreemap.org/**", (route) =>
     route.abort(),
   );
-  await page.route("**/api/search", (route) =>
+  await context.route("**/api/search", (route) =>
     route.fulfill({
       json: {
         resources: [meeting, care],
@@ -52,13 +56,16 @@ test("a guest can reorder, copy and print a two-resource plan", async ({
       },
     }),
   );
-  await page.route("**/api/resources/fixture-meeting", (route) =>
+  await context.route("**/api/resources/fixture-meeting", (route) =>
     route.fulfill({ json: meeting }),
   );
-  await page.route("**/api/resources/fixture-care", (route) =>
+  await context.route("**/api/resources/fixture-care", (route) =>
     route.fulfill({ json: care }),
   );
   await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => Boolean(history.state?.atlasDirectory)))
+    .toBe(true);
   for (const listing of [meeting, care]) {
     await page
       .locator('.resource-card[data-resource-id="' + listing.id + '"]')
