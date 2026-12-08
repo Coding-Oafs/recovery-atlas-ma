@@ -1,6 +1,13 @@
 import { test, expect } from "@playwright/test";
 import seed from "../../data/resources.json";
 import agencies from "../../data/state-help.json";
+
+async function openDirectory(page: import("@playwright/test").Page) {
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => Boolean(history.state?.atlasDirectory)))
+    .toBe(true);
+}
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/auth/**", (r) => r.fulfill({ json: null }));
   await page.route("**/api/map", (r) =>
@@ -11,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 test("guided finder applies visible national preferences and help follows the state", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDirectory(page);
   await page
     .getByRole("button", { name: "Help me choose", exact: true })
     .click();
@@ -40,7 +47,7 @@ test("guided finder applies visible national preferences and help follows the st
 test("zero-result alternatives display actual counts and preserve chosen geography", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDirectory(page);
   await page.getByRole("button", { name: /More filters/ }).click();
   await page.getByLabel("State", { exact: true }).selectOption("CA");
   await page
@@ -88,7 +95,7 @@ test("meeting details prioritize schedule and newcomers without treatment fields
 test("shortlist compares two resources and clears its page-memory checklist on refresh", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDirectory(page);
   await expect(page.locator(".resource-card")).toHaveCount(20);
   await page
     .locator(".resource-card")
@@ -116,7 +123,7 @@ test("shortlist compares two resources and clears its page-memory checklist on r
 test("Spanish search, help, details and correction form remain usable after refresh", async ({
   page,
 }) => {
-  await page.goto("/");
+  await openDirectory(page);
   await page.getByLabel("Interface language").selectOption("es");
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(

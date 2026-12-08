@@ -17,9 +17,9 @@ export async function POST(request: NextRequest) {
         { error: "Please pause before moving the map again." },
         { status: 429 },
       );
-    const { filters, saved, bounds, zoom } = parsed.data;
+    const { filters, saved, bounds, zoom, asOf } = parsed.data;
     return NextResponse.json(
-      await queryDirectory(filters, saved, 1, { map: { bounds, zoom } }),
+      await queryDirectory(filters, saved, 1, { map: { bounds, zoom }, asOf }),
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {

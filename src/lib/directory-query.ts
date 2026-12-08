@@ -20,9 +20,10 @@ async function queryDatabaseDirectory(
     values.push(v);
     return "$" + values.length;
   };
+  const searchTime = options.asOf ? new Date(options.asOf) : new Date();
   const where = [
     "published=true",
-    "(resource_kind<>'meeting' OR NULLIF(data->'meeting'->>'endsOn','') IS NULL OR (data->'meeting'->>'endsOn')::date >= (now() AT TIME ZONE COALESCE(data->'meeting'->>'timezone','UTC'))::date)",
+    `(resource_kind<>'meeting' OR NULLIF(data->'meeting'->>'endsOn','') IS NULL OR (data->'meeting'->>'endsOn')::date >= (${param(searchTime.toISOString())}::timestamptz AT TIME ZONE COALESCE(data->'meeting'->>'timezone','UTC'))::date)`,
   ];
   const includeOnline = !f.format || f.format === "online";
   const online =
@@ -137,19 +138,17 @@ async function queryDatabaseDirectory(
     f.category === "meetings" ||
     f.format === "online" ||
     hasMeetingTimeFilter(f);
-  const bounds = meetingTimeBounds(
-      f,
-      options.asOf ? new Date(options.asOf) : new Date(),
-    ),
+  const bounds = meetingTimeBounds(f, searchTime),
     start = meetingOrder ? param(bounds.start.toISOString()) : "now()",
     end = bounds.end ? param(bounds.end.toISOString()) : null;
   const zone =
     "COALESCE(NULLIF(data->'meeting'->>'timezone',''),'America/New_York')";
-  const candidate =
-    "((d::date + (data->'meeting'->>'time')::time)::timestamp AT TIME ZONE " +
-    zone +
-    ")";
-  const conditions = [candidate + ">=" + start + "::timestamptz"];
+  const wallTime = "(d::date + (data->'meeting'->>'time')::time)";
+  const candidate = `(${wallTime} AT TIME ZONE ${zone})`;
+  const conditions = [
+    `${candidate} >= ${start}::timestamptz`,
+    `(${candidate} AT TIME ZONE ${zone}) = ${wallTime}`,
+  ];
   conditions.push(
     "(NULLIF(data->'meeting'->>'startsOn','') IS NULL OR d::date >= (data->'meeting'->>'startsOn')::date)",
   );
@@ -181,7 +180,11 @@ async function queryDatabaseDirectory(
         : (after || before)!,
     );
   }
-  const next = `(SELECT min(${candidate}) FROM generate_series((${start}::timestamptz AT TIME ZONE ${zone})::date, (${start}::timestamptz AT TIME ZONE ${zone})::date+34,interval '1 day') d WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(COALESCE(data->'meeting'->'exceptions','[]'::jsonb)) e WHERE e->>'date'=d::date::text AND e->>'cancelled'='true') AND data->'meeting'->'days' @> to_jsonb(ARRAY[extract(dow from d)::int]) AND ${conditions.join(" AND ")})`;
+  const firstSourceDay = `(${start}::timestamptz AT TIME ZONE ${zone})::date`;
+  const lastSourceDay = end
+    ? `LEAST(${firstSourceDay}+34, (${end}::timestamptz AT TIME ZONE ${zone})::date)`
+    : `${firstSourceDay}+34`;
+  const next = `(SELECT min(${candidate}) FROM generate_series(${firstSourceDay}, ${lastSourceDay}, interval '1 day') d WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(COALESCE(data->'meeting'->'exceptions','[]'::jsonb)) e WHERE e->>'date'=d::date::text AND e->>'cancelled'='true') AND data->'meeting'->'days' @> to_jsonb(ARRAY[extract(dow from d)::int]) AND ${conditions.join(" AND ")})`;
   const nextColumn = meetingOrder
     ? `CASE WHEN data->'meeting' IS NOT NULL AND data->'meeting' <> 'null'::jsonb THEN ${next} ELSE NULL END`
     : "NULL::timestamptz";

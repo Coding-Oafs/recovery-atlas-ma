@@ -1,10 +1,11 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { Resource, Filters } from "@/lib/types";
 import { miles } from "@/lib/search";
 import { useSaved } from "./saved-provider";
 import { useLanguage } from "./language-provider";
 import Modal from "./modal";
+import AttendancePlan from "./attendance-plan";
 import { NextTime } from "./resource-time";
 type Shortlist = {
   rows: Resource[];
@@ -104,6 +105,8 @@ export function ComparisonTray({
   const { rows, toggle } = useContext(Context),
     { t } = useLanguage(),
     [open, setOpen] = useState(false);
+  const [planRows, setPlanRows] = useState<Resource[] | null>(null);
+  const planButton = useRef<HTMLButtonElement>(null);
   const fields: [string, (r: Resource) => React.ReactNode][] = [
     [
       "Next meeting",
@@ -146,6 +149,13 @@ export function ComparisonTray({
         onClick={() => setOpen(true)}
       >
         {t("Compare selected resources")}
+      </button>
+      <button
+        ref={planButton}
+        className="primary"
+        onClick={() => setPlanRows(rows)}
+      >
+        {t("Make a plan")}
       </button>
       {rows.map((r) => (
         <button
@@ -201,6 +211,18 @@ export function ComparisonTray({
             <NextStepChecklist resource={r} />
           </section>
         ))}
+      </Modal>
+      <Modal
+        open={planRows === rows}
+        onClose={() => setPlanRows(null)}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          planButton.current?.focus();
+        }}
+        title={t("Make a plan")}
+        wide
+      >
+        {planRows === rows && <AttendancePlan rows={rows} filters={filters} />}
       </Modal>
     </aside>
   );

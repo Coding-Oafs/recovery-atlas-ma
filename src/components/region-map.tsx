@@ -30,6 +30,7 @@ type Props = {
   visible: boolean;
   onClearSelection: () => void;
   filters: Filters;
+  asOf: string | null;
   saved: string[];
   mappedTotal: number;
   center: { lat: number; lng: number } | null;
@@ -44,6 +45,7 @@ export default function RegionMap({
   visible,
   onClearSelection,
   filters,
+  asOf,
   saved,
   mappedTotal,
   center,
@@ -56,8 +58,8 @@ export default function RegionMap({
   const mapStyle = useRef(standardMapStyle);
   const container = useRef<HTMLDivElement>(null),
     map = useRef<maplibregl.Map | null>(null),
-    props = useRef({ filters, saved, onSelect });
-  props.current = { filters, saved, onSelect };
+    props = useRef({ filters, asOf, saved, onSelect });
+  props.current = { filters, asOf, saved, onSelect };
   const target = useMemo(
     () => resourceMapTarget(selectedResource),
     [selectedResource],
@@ -270,7 +272,7 @@ export default function RegionMap({
           const selection = {
             filters: props.current.filters,
             saved: props.current.saved,
-            asOf: new Date().toISOString(),
+            asOf: props.current.asOf ?? undefined,
           };
           async function load(offset: number) {
             choices.replaceChildren();
@@ -375,7 +377,7 @@ export default function RegionMap({
     });
   }, [ready, view]);
   useEffect(() => {
-    if (!ready || !viewport) return;
+    if (!ready || !viewport || !asOf) return;
     const abort = new AbortController();
     const timer = setTimeout(async () => {
       setBusy(true);
@@ -389,11 +391,13 @@ export default function RegionMap({
             saved,
             bounds: viewport.bounds,
             zoom: viewport.zoom,
+            asOf,
           }),
           signal: abort.signal,
         });
         const data = await response.json();
         if (!response.ok) throw Error(data.error);
+        if (abort.signal.aborted) return;
         const pins = data.pins as MapPoint[];
         (
           map.current?.getSource("resources") as GeoJSONSource | undefined
@@ -427,7 +431,7 @@ export default function RegionMap({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [ready, viewport, filters, saved]);
+  }, [ready, viewport, filters, asOf, saved]);
   useEffect(() => {
     if (center && map.current)
       map.current.flyTo({

@@ -1,0 +1,49 @@
+.meeting-finder {
+  margin-bottom: 15px;
+}
+
+.meeting-finder button {
+  min-height: 44px;
+}
+
+.meeting-finder-form {
+  max-width: 680px;
+  margin-top: 12px;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+
+.meeting-finder-fields,
+.meeting-finder-actions,
+.meeting-finder-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meeting-finder-fields label,
+.meeting-finder-actions button {
+  flex: 1 1 205px;
+  min-width: 0;
+}
+
+.meeting-finder-fields label {
+  display: grid;
+  gap: 4px;
+}
+
+.meeting-finder-hours {
+  color: var(--view-muted, #466053);
+}
+
+.meeting-finder-hours p {
+  margin: 0 0 5px;
+}
+
+.meeting-search-summary {
+  margin: 8px 0;
+  color: var(--view-muted, #466053);
+  font-size: 0.875rem;
+}

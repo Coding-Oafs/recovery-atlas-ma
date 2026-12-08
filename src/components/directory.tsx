@@ -36,6 +36,8 @@ import { useDirectoryResults } from "./use-directory-results";
 import { useDirectoryNavigation } from "./use-directory-navigation";
 import { useResourceNavigation } from "./use-resource-navigation";
 import ResourceActions from "./resource-actions";
+import { PaymentEvidence } from "./care-contact";
+import { attendanceLabel, meetingAttendance, publishedAddress } from "@/lib/resource-links";
 import { resourceFreshness } from "@/lib/resource-quality";
 import { resourceMapTarget } from "@/lib/map-selection";
 import ResourceDetail, { CorrectionForm, NextTime } from "./resource-detail";
@@ -43,6 +45,16 @@ import initialCoverage from "../../public/coverage.json";
 import { countyReferences as counties } from "@/lib/county-reference";
 import nationalManifest from "../../data/national-manifest.json";
 import GuidedFinder from "./guided-finder";
+import MeetingFinder, {
+  meetingFinderHours,
+  type MeetingFinderChoice,
+} from "./meeting-finder";
+import {
+  deviceDirectoryLocation,
+  resolveDirectoryLocation,
+  type DirectoryLocation,
+} from "@/lib/directory-location";
+import { hasMeetingTimeFilter } from "@/lib/meeting-time";
 import SearchAlternatives from "./search-alternatives";
 import { localAaDirectory } from "@/lib/local-aa-directory";
 import JurisdictionHelp from "./jurisdiction-help";
@@ -148,7 +160,11 @@ function ResourceCard({
   timeFilters: Filters;
 }) {
   const { loading: savesLoading } = useSaved();
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
+  const attendance = meetingAttendance(r);
+  const onlineOnly = r.meeting && attendance.online && !attendance.inPerson;
+  const place = [r.city, r.state].filter(Boolean).join(", ");
+  const address = publishedAddress(r);
   const distance =
     center && r.lat !== null && r.lng !== null
       ? miles(center, { lat: r.lat, lng: r.lng })
@@ -188,57 +204,48 @@ function ResourceCard({
           <Bookmark size={18} fill={saved ? "currentColor" : "none"} />
         </button>
       </div>
-      <button className="card-open" onClick={onOpen}>
+      <button className="card-open" onClick={onOpen} aria-label={r.name}>
         <h3>{r.name}</h3>
-        <p className="card-location">
-          <MapPin size={13} />
-          {r.address
-            ? `${r.city}, ${r.state}`
-            : `Online · based in ${r.city}, ${r.state}`}
-          {distance !== null ? (
-            <span>
-              · {distance.toFixed(1)} <T>mi</T>{" "}
-              {r.coordinateAccuracy === "approximate" ? t(" (approx.)") : ""}
-            </span>
-          ) : null}
-        </p>
-        <p className="card-description">{r.description}</p>
-      </button>
-      <div className="card-tags">
-        {r.meeting ? (
-          <>
-            <span className="tag meeting-tag">
-              <Clock size={12} />
-              <NextTime resource={r} now={now} timeFilters={timeFilters} />
-            </span>
-            <span className="tag neutral">
-              {r.formats.includes("hybrid")
-                ? t("Hybrid")
-                : r.formats.includes("online")
-                  ? t("Online")
-                  : t("In person")}
-            </span>
-          </>
-        ) : (
-          <>
-            <span className="tag">{r.services[0]}</span>
-            {r.payment.includes("MassHealth") ? (
-              <span className="tag neutral">
-                {""}
-                <T>MassHealth · confirm benefits</T>
-                {""}
+        <div className="card-tags listing-card-facts">
+          {r.meeting ? (
+            <>
+              <span className="tag meeting-tag">
+                <Clock size={12} aria-hidden="true" />
+                <NextTime resource={r} now={now} timeFilters={timeFilters} />
               </span>
-            ) : (
-              <span className="tag neutral">
-                {""}
-                <T>Payment: ask provider</T>
-                {""}
+              <span className="tag neutral">{t(attendanceLabel(r))}</span>
+            </>
+          ) : (
+            <>
+              {r.services[0] && <span className="tag">{r.services[0]}</span>}
+              {r.formats.includes("telehealth") && (
+                <span className="tag neutral">{t("Telehealth care")}</span>
+              )}
+            </>
+          )}
+        </div>
+        {!onlineOnly && (
+          <p className="card-location">
+            <MapPin size={13} aria-hidden="true" />
+            {r.meeting && address ? address : place}
+            {!address && (
+              <span>{place ? " · " : ""}{t("Address not reported")}</span>
+            )}
+            {distance !== null && (
+              <span>
+                · {distance.toFixed(1)} <T>mi</T>{" "}
+                {r.coordinateAccuracy === "approximate" ? t(" (approx.)") : ""}
               </span>
             )}
-          </>
+          </p>
         )}
-      </div>
+        {!onlineOnly && r.meeting && r.practical?.entrance && (
+          <p className="card-description">{r.practical.entrance}</p>
+        )}
+        {!r.meeting && <p className="card-description">{r.description}</p>}
+      </button>
       <ResourceActions resource={r} />
+      {!r.meeting && <PaymentEvidence resource={r} payment={timeFilters.payment} compact />}
       <p
         className={`source-review ${now && resourceFreshness(r, now).needsReview ? "review-due" : ""}`}
       >
@@ -319,14 +326,40 @@ export default function Directory({
     return () => controller.abort();
   }, []);
   const effectiveFilters = filters;
-  function applyDiscovery(f: Filters) {
-    setFilters(f);
+  function applyDiscovery(f: Filters, place?: DirectoryLocation, query = "") {
+    pendingScroll.current = true;
+    setFilters(place ? { ...f, ...locationFilters(place) } : f);
+    setMobileView("list");
+    setMessage("");
     setMore(true);
     setLimit(20);
-    if (!f.center) {
+    if (place) {
+      setLocation(query);
+      setLocationLabel(describeLocation(place));
+    } else if (!f.center) {
       setLocation("");
       setLocationLabel("");
     }
+    restart();
+  }
+
+  function applyMeetingFinder(choice: MeetingFinderChoice) {
+    pendingScroll.current = true;
+    setFilters({
+      ...defaultFilters,
+      category: "meetings",
+      format: choice.place ? "in-person" : "online",
+      meetingWindow: choice.window,
+      timeZone: choice.timeZone,
+      radius: filters.radius,
+      ...(choice.place ? locationFilters(choice.place) : {}),
+    });
+    setLocation(choice.query);
+    setLocationLabel(choice.place ? describeLocation(choice.place) : "");
+    setMobileView("list");
+    setMessage("");
+    setLimit(20);
+    restart();
   }
 
   const {
@@ -341,11 +374,13 @@ export default function Directory({
     usingBackup,
     changePage,
     retry,
+    restart,
   } = useDirectoryResults(resources, effectiveFilters, saved, limit, mode, {
     enabled: navigation.ready,
     serverSnapshot: true,
     restore: navigation.restoration,
   });
+  const searchClock = asOf ? new Date(asOf) : now;
   const {
     selected,
     open: openResource,
@@ -445,6 +480,20 @@ export default function Directory({
     });
     setLimit(20);
   }
+  function describeLocation(place: DirectoryLocation) {
+    return t(place.label) + (place.approximate ? " · " + t("Approximate center") : "");
+  }
+
+  function locationFilters(place: DirectoryLocation) {
+    return {
+      center: { lat: place.lat, lng: place.lng },
+      countyFips: "",
+      city: "",
+      state: place.state,
+      bounds: null,
+    };
+  }
+
   async function searchLocation(e?: React.FormEvent) {
     e?.preventDefault();
     if (!location.trim()) {
@@ -452,64 +501,22 @@ export default function Directory({
       setLocationLabel("");
       return;
     }
+    await applyLocation(() => resolveDirectoryLocation(location, filters.state));
+  }
+
+  async function applyLocation(lookup: () => Promise<DirectoryLocation>) {
     setLocating(true);
     setMessage("");
     try {
-      const res = await fetch("/api/location", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: location, state: filters.state ?? "" }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw Error(data.error);
-      setFilters((f) => ({
-        ...f,
-        center: { lat: data.lat, lng: data.lng },
-        countyFips: "",
-        city: "",
-        state: data.state || f.state,
-        bounds: null,
-      }));
-      setLocationLabel(
-        data.label + (data.approximate ? " · approximate center" : ""),
-      );
+      const place = await lookup();
+      setFilters((f) => ({ ...f, ...locationFilters(place) }));
+      setLocationLabel(describeLocation(place));
       setLimit(20);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Location unavailable.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Location unavailable.");
     } finally {
       setLocating(false);
     }
-  }
-  function locate() {
-    if (!navigator.geolocation) {
-      setMessage(
-        "This browser does not support location access. Enter a city or ZIP instead.",
-      );
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        setFilters((f) => ({
-          ...f,
-          center: { lat: p.coords.latitude, lng: p.coords.longitude },
-          countyFips: "",
-          city: "",
-          bounds: null,
-        }));
-        setLocationLabel("Your current location");
-        setLocation("");
-        setLocating(false);
-        setMessage("");
-      },
-      () => {
-        setMessage(
-          "Location access wasn’t available. Enter a city or ZIP instead.",
-        );
-        setLocating(false);
-      },
-      { timeout: 10000, maximumAge: 120000 },
-    );
   }
   function reset() {
     setFilters({ ...defaultFilters, timeZone: viewerZone });
@@ -605,6 +612,13 @@ export default function Directory({
           </div>
         </section>
         <section className="search-section" aria-label={t("Search resources")}>
+          {now && (
+            <MeetingFinder
+              now={now}
+              timeZone={filters.timeZone || viewerZone}
+              onApply={applyMeetingFinder}
+            />
+          )}
           <div className="guided-paths">
             <Link
               className="secondary"
@@ -653,7 +667,13 @@ export default function Directory({
                 className="icon-button locate-button"
                 aria-label={t("Use my current location")}
                 disabled={locating}
-                onClick={locate}
+                onClick={() =>
+                  void applyLocation(async () => {
+                    const place = await deviceDirectoryLocation();
+                    setLocation("");
+                    return place;
+                  })
+                }
               >
                 <Navigation size={17} />
               </button>
@@ -685,6 +705,16 @@ export default function Directory({
               </button>
             </form>
           </div>
+          {searchClock &&
+            (filters.meetingWindow === "tonight" ||
+              filters.meetingWindow === "tomorrow-morning") && (
+              <p className="meeting-search-summary" role="status">
+                {t(filters.meetingWindow === "tonight" ? "Tonight" : "Tomorrow morning")}
+                {" · "}
+                {meetingFinderHours(filters.meetingWindow, searchClock, filters.timeZone || viewerZone, language)}
+                {filters.format === "online" ? " · " + t("Online meetings") : ""}
+              </p>
+            )}
           {message || resourceError ? (
             <p className="form-error" role="status">
               {t(message || resourceError)}
@@ -990,11 +1020,13 @@ export default function Directory({
                       <T>Today</T>
                       {""}
                     </option>
+                    <option value="tonight"><T>Tonight</T></option>
                     <option value="tomorrow">
                       {""}
                       <T>Tomorrow</T>
                       {""}
                     </option>
+                    <option value="tomorrow-morning"><T>Tomorrow morning</T></option>
                     <option value="24h">
                       {""}
                       <T>Next 24 hours</T>
@@ -1261,7 +1293,9 @@ export default function Directory({
                     : filters.category === "meetings"
                       ? t("Find your people")
                       : t("Explore your options")}
-                  <span>{resultCount.toLocaleString()}</span>
+                  {((!searching && !searchError) || !usingBackup) && (
+                    <span>{resultCount.toLocaleString()}</span>
+                  )}
                 </h2>
               </div>
               <span className="sort-label">
@@ -1270,7 +1304,7 @@ export default function Directory({
                   : ""}
                 {filters.category === "meetings" ||
                 filters.format === "online" ||
-                filters.soon
+                hasMeetingTimeFilter(filters)
                   ? t("Next meeting first")
                   : filters.center
                     ? t("Nearest first")
@@ -1393,12 +1427,14 @@ export default function Directory({
                     onOpen={() => openResource(r)}
                     onHover={setHighlight}
                     center={filters.center}
-                    now={now}
+                    now={searchClock}
                     timeFilters={filters}
                   />
                 ))}
               </div>
-            ) : (
+            ) : searching ? (
+              <p role="status">{t("Searching for matching resources…")}</p>
+            ) : searchError ? null : (
               <div className="empty-state">
                 <Compass size={35} strokeWidth={1} />
                 <h3>
@@ -1533,6 +1569,7 @@ export default function Directory({
               visible={mobileView === "map"}
               onClearSelection={() => setMapSelection(null)}
               filters={effectiveFilters}
+              asOf={asOf}
               saved={saved}
               mappedTotal={mapped}
               center={filters.center}
@@ -1546,7 +1583,7 @@ export default function Directory({
           </div>
         </section>
       </main>
-      <ComparisonTray filters={filters} now={now} />
+      <ComparisonTray filters={filters} now={searchClock} />
       <footer className="site-footer">
         <span className="footer-brand">
           <Compass size={18} /> <T>recovery atlas</T>{" "}
@@ -1614,7 +1651,7 @@ export default function Directory({
           }
           saved={saved.includes(selected.id)}
           onSave={() => toggleSave(selected.id)}
-          now={now}
+          now={searchClock}
         />
       ) : null}
       <Modal

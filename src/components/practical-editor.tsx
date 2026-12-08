@@ -69,6 +69,40 @@ export default function PracticalEditor({
           />
         </label>
       ))}
+      {!r.meeting && (
+        <fieldset className="stack">
+          <legend>Documented public intake phone</legend>
+          <label>
+            Intake number
+            <input
+              type="tel"
+              name="practical_intakePhoneNumber"
+              maxLength={70}
+              defaultValue={p?.intakePhone?.number ?? ""}
+            />
+          </label>
+          <label>
+            Intake phone evidence URL
+            <input
+              type="url"
+              name="practical_intakePhoneSource"
+              defaultValue={p?.intakePhone?.sourceUrl ?? ""}
+            />
+          </label>
+          <label>
+            Intake phone date checked
+            <input
+              type="date"
+              name="practical_intakePhoneCheckedAt"
+              defaultValue={p?.intakePhone?.checkedAt ?? ""}
+            />
+          </label>
+          <p className="small muted">
+            Enter all three fields for a number published for intake. Clear all
+            three to remove it.
+          </p>
+        </fieldset>
+      )}
       <p className="notice">
         Unknown fields must remain unknown. Confirm the exact service, location
         and insurance product before recording a fact.

@@ -142,5 +142,12 @@ export function useDirectoryResults(
     usingBackup: useServer && !remote,
     changePage,
     retry: () => setSession((s) => ({ ...s, attempt: s.attempt + 1 })),
+    restart: () =>
+      setSession((s) => ({
+        ...s,
+        offset: 0,
+        asOf: new Date().toISOString(),
+        attempt: s.attempt + 1,
+      })),
   };
 }

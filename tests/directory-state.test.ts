@@ -104,23 +104,23 @@ test("quick actions distinguish joining instructions, telephone and physical dir
     meeting: { ...online.meeting!, joinUrl: "https://example.org/join" },
   };
   assert.equal(
-    resourceActions(joined).find((a) => a.label === "Join online")?.href,
+    resourceActions(joined).find((a) => a.kind === "join")?.href,
     "https://example.org/join",
   );
-  assert.ok(!resourceActions(joined).some((a) => a.label === "Directions"));
+  assert.ok(!resourceActions(joined).some((a) => a.kind === "directions"));
   const instructions = {
     ...joined,
     meeting: { ...joined.meeting, joinUrl: null },
   };
   assert.equal(
-    resourceActions(instructions).find((a) => a.label === "Joining details")
+    resourceActions(instructions).find((a) => a.kind === "joining-details")
       ?.href,
     online.website,
   );
   const physical = resources.find((r) => r.phone && r.address && !r.meeting)!;
   assert.ok(resourceActions(physical).some((a) => a.href.startsWith("tel:")));
   const directions = resourceActions(physical).find(
-    (a) => a.label === "Directions",
+    (a) => a.kind === "directions",
   )!;
   assert.ok(
     new URL(directions.href).searchParams

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { isAdmin } from "@/lib/security";
 import { db } from "@/lib/db";
-import { login, logout, reviewSubmission, importResources } from "./actions";
+import { login, logout, importResources } from "./actions";
+import AdminCorrectionInbox from "@/components/admin-correction-inbox";
+import { pendingCorrectionGroups } from "@/lib/correction-review";
 import { SourceDate } from "@/components/resource-detail";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -54,7 +56,7 @@ export default async function Admin({
   const [resources, submissions, sources, checks, runs, audit, counts] =
     await Promise.all([
       sql`SELECT id,data,published,updated_at FROM resources WHERE (${params.q ?? ""}='' OR data->>'name' ILIKE ${"%" + (params.q ?? "").slice(0, 150) + "%"} OR id=${params.q ?? ""}) ORDER BY data->>'name' LIMIT 200`,
-      sql`SELECT * FROM submissions WHERE status='pending' ORDER BY created_at ASC LIMIT 50`,
+      pendingCorrectionGroups(),
       sql`SELECT * FROM sources ORDER BY name`,
       sql`SELECT DISTINCT ON (resource_id) resource_id,status,error,checked_at FROM source_checks ORDER BY resource_id,checked_at DESC`,
       sql`SELECT * FROM sync_runs ORDER BY created_at DESC LIMIT 5`,
@@ -107,8 +109,8 @@ export default async function Admin({
           <small>Published listings</small>
         </div>
         <div>
-          <strong>{submissions.length}</strong>
-          <small>Pending submissions</small>
+          <strong>{submissions[0]?.queue_size ?? 0}</strong>
+          <small>Pending report groups</small>
         </div>
         <div>
           <strong>{Number(counts[0].stale).toLocaleString()}</strong>
@@ -205,55 +207,7 @@ export default async function Admin({
           </section>
         </div>
         <aside>
-          <section className="admin-box">
-            <h2>Review inbox</h2>
-            {!submissions.length ? (
-              <p className="muted">No pending submissions.</p>
-            ) : (
-              submissions.map((s) => (
-                <div className="admin-review" key={s.id}>
-                  <strong>
-                    {s.kind === "new"
-                      ? "New resource"
-                      : (resources.find((r) => r.id === s.resource_id)?.data
-                          .name ?? s.resource_id)}
-                  </strong>
-                  <p>{s.message}</p>
-                  {/^https:\/\//.test(s.source_url) ? (
-                    <a
-                      className="text-link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      href={s.source_url}
-                    >
-                      Submitted source ↗
-                    </a>
-                  ) : null}
-                  <p className="muted" style={{ fontSize: 10 }}>
-                    Check the source, edit the listing separately, then mark
-                    this submission reviewed.
-                  </p>
-                  <form action={reviewSubmission}>
-                    <input type="hidden" name="id" value={s.id} />
-                    <button
-                      className="secondary"
-                      name="status"
-                      value="reviewed"
-                    >
-                      Mark reviewed
-                    </button>
-                    <button
-                      className="secondary"
-                      name="status"
-                      value="dismissed"
-                    >
-                      Dismiss
-                    </button>
-                  </form>
-                </div>
-              ))
-            )}
-          </section>
+          <AdminCorrectionInbox groups={submissions} />
           <section className="admin-box">
             <h2>Source connections</h2>
             {sources.map((s) => (
