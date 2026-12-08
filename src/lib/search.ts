@@ -45,6 +45,7 @@ export function nextMeeting(
 ): Date | null {
   if (!r.meeting) return null;
   const bounds = meetingTimeBounds(criteria, now);
+  if (bounds.end && bounds.end <= bounds.start) return null;
   const m = r.meeting,
     p = wallParts(bounds.start, m.timezone);
   const [hour, minute] = m.time.split(":").map(Number);
@@ -77,6 +78,7 @@ export function nextMeeting(
       t += target - Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute);
     }
     const candidate = new Date(t);
+    if (bounds.end && candidate >= bounds.end) return null;
     const check = wallParts(candidate, m.timezone);
     if (check.hour !== hour || check.minute !== minute) continue;
     if (
@@ -95,6 +97,17 @@ export function filterResources(
   now = new Date(),
 ) {
   const words = f.query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const timeFiltered = hasMeetingTimeFilter(f);
+  const orderByMeeting =
+    timeFiltered || f.category === "meetings" || f.format === "online";
+  const nextStarts = new Map<Resource, number>();
+  function nextStart(resource: Resource) {
+    const cached = nextStarts.get(resource);
+    if (cached !== undefined) return cached;
+    const start = nextMeeting(resource, now, f)?.getTime() ?? Infinity;
+    nextStarts.set(resource, start);
+    return start;
+  }
   return resources
     .filter((r) => {
       if (
@@ -148,7 +161,6 @@ export function filterResources(
         (!r.meeting || !r.meeting.days.includes(Number(f.day)))
       )
         return false;
-      if (hasMeetingTimeFilter(f) && !nextMeeting(r, now, f)) return false;
       const online =
         r.kind === "meeting" &&
         r.formats.includes("online") &&
@@ -180,7 +192,10 @@ export function filterResources(
       ]
         .join(" ")
         .toLowerCase();
-      return words.every((w) => hay.includes(w));
+      return (
+        words.every((w) => hay.includes(w)) &&
+        (!timeFiltered || Number.isFinite(nextStart(r)))
+      );
     })
     .sort((a, b) => {
       if (f.prioritizeRecovery !== false) {
@@ -189,14 +204,9 @@ export function filterResources(
           Number(b.sourceName.startsWith("NPPES"));
         if (tier) return tier;
       }
-      if (
-        f.category === "meetings" ||
-        f.format === "online" ||
-        hasMeetingTimeFilter(f)
-      ) {
+      if (orderByMeeting) {
         return (
-          (nextMeeting(a, now, f)?.getTime() ?? Infinity) -
-            (nextMeeting(b, now, f)?.getTime() ?? Infinity) ||
+          nextStart(a) - nextStart(b) ||
           a.name.localeCompare(b.name) ||
           a.id.localeCompare(b.id)
         );

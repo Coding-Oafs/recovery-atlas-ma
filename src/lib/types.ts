@@ -137,6 +137,11 @@ export const resourceSchema = z
         childcare: z.enum(["yes", "no", "unknown"]),
         newcomers: z.string().max(500),
         notes: z.string().max(1000),
+        intakePhone: z.object({
+          number: z.string().min(7).max(70),
+          sourceUrl: webUrl,
+          checkedAt: date,
+        }).optional(),
       })
       .optional(),
     evidence: z
@@ -211,7 +216,15 @@ export type Filters = {
   day: string;
   soon: boolean;
   meetingWindow?:
-    "" | "today" | "tomorrow" | "24h" | "weekend" | "7days" | "date";
+    | ""
+    | "today"
+    | "tonight"
+    | "tomorrow"
+    | "tomorrow-morning"
+    | "24h"
+    | "weekend"
+    | "7days"
+    | "date";
   meetingDate?: string;
   startAfter?: string;
   startBefore?: string;

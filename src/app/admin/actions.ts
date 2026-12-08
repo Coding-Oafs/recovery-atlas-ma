@@ -11,6 +11,7 @@ import {
 } from "@/lib/security";
 import { db } from "@/lib/db";
 import { resourceSchema } from "@/lib/types";
+import { resolveCorrectionGroup } from "@/lib/correction-review";
 async function guard() {
   await assertAdmin();
   if (!(await sameOrigin())) throw Error("Invalid origin");
@@ -42,15 +43,11 @@ export async function reviewSubmission(form: FormData) {
   const id = String(form.get("id") ?? ""),
     status = String(form.get("status"));
   if (
-    !/^[\da-f-]{36}$/i.test(id) ||
-    !["reviewed", "dismissed"].includes(status)
+    !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id) ||
+    (status !== "reviewed" && status !== "dismissed")
   )
     throw Error("Invalid submission");
-  const sql = db();
-  await sql.transaction([
-    sql`UPDATE submissions SET status=${status} WHERE id=${id}::uuid`,
-    sql`INSERT INTO audit_events(action,resource_id,after_data) VALUES('review-submission',${id},${JSON.stringify({ status })}::jsonb)`,
-  ]);
+  await resolveCorrectionGroup(id, status);
   revalidatePath("/admin");
 }
 export async function saveResource(form: FormData) {
@@ -126,6 +123,11 @@ export async function saveResource(form: FormData) {
   }
   if (form.get("practicalPresent") === "yes") {
     const get = (k: string) => String(form.get("practical_" + k) ?? "");
+    const intakePhone = {
+      number: get("intakePhoneNumber").trim(),
+      sourceUrl: get("intakePhoneSource").trim(),
+      checkedAt: get("intakePhoneCheckedAt").trim(),
+    };
     next.practical = {
       walkIn: get("walkIn"),
       referral: get("referral"),
@@ -136,6 +138,9 @@ export async function saveResource(form: FormData) {
       entrance: get("entrance"),
       newcomers: get("newcomers"),
       notes: get("notes"),
+      intakePhone: Object.values(intakePhone).some(Boolean)
+        ? intakePhone
+        : undefined,
     };
     next.evidence = Array.from(
       { length: Math.min(20, Number(form.get("evidenceCount")) || 0) },

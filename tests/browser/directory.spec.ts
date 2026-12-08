@@ -187,6 +187,12 @@ test("direct listing links open the right resource and expose usable actions", a
   await expect(
     dialog.getByRole("button", { name: "Copy listing link" }),
   ).toBeVisible();
+  const joinText = online.meeting!.joinUrl
+    ? "Join online"
+    : "Check joining instructions";
+  await expect(
+    dialog.getByRole("link", { name: joinText, exact: true }),
+  ).toHaveAttribute("href", online.meeting!.joinUrl || online.website);
   await dialog
     .getByRole("button", { name: "Close dialog", exact: true })
     .click();
@@ -200,7 +206,7 @@ test("direct listing links open the right resource and expose usable actions", a
   });
   await expect(
     card.getByRole("link", {
-      name: online.meeting!.joinUrl ? "Join online" : "Joining details",
+      name: joinText,
       exact: true,
     }),
   ).toHaveAttribute("href", online.meeting!.joinUrl || online.website);
@@ -213,11 +219,18 @@ test("direct listing links open the right resource and expose usable actions", a
     has: page.getByRole("heading", { name: physical.name, exact: true }),
   });
   await expect(
-    physicalCard.getByRole("link", { name: "Call", exact: true }),
+    physicalCard.getByRole("link", { name: "Call listed number", exact: true }),
   ).toHaveAttribute("href", /^tel:/);
   await expect(
-    physicalCard.getByRole("link", { name: "Directions", exact: true }),
+    physicalCard.getByRole("link", { name: "Get directions", exact: true }),
   ).toHaveAttribute("href", /^https:\/\/www.google.com\/maps\/dir\//);
+  const directions = await physicalCard
+    .getByRole("link", { name: "Get directions", exact: true })
+    .getAttribute("href");
+  await physicalCard.locator(".card-open").click();
+  await expect(
+    dialog.getByRole("link", { name: "Get directions", exact: true }),
+  ).toHaveAttribute("href", directions!);
 });
 
 test("results scroll position survives refresh and closing a listing", async ({

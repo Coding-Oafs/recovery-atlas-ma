@@ -23,8 +23,7 @@ export function ShareResource({ resource }: { resource: Resource }) {
           }
         }}
       >
-        {" "}
-        <T>Copy listing link</T>{" "}
+        <T>Copy listing link</T>
       </button>
       <span role="status">{t(status)}</span>
       {status === "Copy this listing link:" ? (
@@ -35,22 +34,36 @@ export function ShareResource({ resource }: { resource: Resource }) {
     </div>
   );
 }
-export default function ResourceActions({ resource }: { resource: Resource }) {
-  const { t } = useLanguage();
 
+export default function ResourceActions({
+  resource,
+  detail = false,
+}: {
+  resource: Resource;
+  detail?: boolean;
+}) {
+  const { t } = useLanguage();
   return (
     <div
-      className="resource-quick-actions"
-      aria-label={`Quick actions for ${resource.name}`}
+      className={
+        detail
+          ? "detail-actions listing-actions"
+          : "resource-quick-actions listing-actions"
+      }
+      role="group"
+      aria-label={t("Listing actions")}
     >
-      {resourceActions(resource).map((a) => (
+      {resourceActions(resource).map((action, index) => (
         <a
-          key={t(a.label)}
-          href={a.href}
-          target={a.external ? "_blank" : undefined}
-          rel={a.external ? "noopener noreferrer" : undefined}
+          key={action.kind}
+          className={
+            detail ? (index === 0 ? "primary" : "secondary") : undefined
+          }
+          href={action.href}
+          target={action.external ? "_blank" : undefined}
+          rel={action.external ? "noopener noreferrer" : undefined}
         >
-          {a.label}
+          {t(action.label)}
         </a>
       ))}
     </div>

@@ -40,7 +40,17 @@ export const filtersSchema = z.object({
   day: z.union([z.literal(""), z.string().regex(/^[0-6]$/)]),
   soon: z.boolean(),
   meetingWindow: z
-    .enum(["", "today", "tomorrow", "24h", "weekend", "7days", "date"])
+    .enum([
+      "",
+      "today",
+      "tonight",
+      "tomorrow",
+      "tomorrow-morning",
+      "24h",
+      "weekend",
+      "7days",
+      "date",
+    ])
     .default(""),
   meetingDate: z.union([z.literal(""), z.iso.date()]).default(""),
   startAfter: z
@@ -84,6 +94,7 @@ export const searchInput = z.object({
   limit: z.number().int().min(1).max(500),
 });
 export const mapInput = z.object({
+  asOf: z.iso.datetime().optional(),
   filters: filtersSchema,
   saved: savedSchema,
   bounds: boundsSchema,

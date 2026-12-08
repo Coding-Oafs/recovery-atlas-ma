@@ -3,6 +3,7 @@ import type { Resource, Filters } from "@/lib/types";
 import { useLanguage } from "./language-provider";
 import { NextTime, SourceDate } from "./resource-time";
 import AddCalendar from "./add-calendar";
+import { attendanceLabel, meetingAttendance } from "@/lib/resource-links";
 export function ListingSummary({
   resource: r,
   now,
@@ -13,6 +14,9 @@ export function ListingSummary({
   timeFilters?: Filters;
 }) {
   const { t } = useLanguage();
+  const attendance = meetingAttendance(r);
+  const place = [r.city, r.state].filter(Boolean).join(", ");
+  const onlineOnly = r.meeting && attendance.online && !attendance.inPerson;
   return (
     <section className="listing-summary stack" aria-label={t("At a glance")}>
       <h3>{t("At a glance")}</h3>
@@ -23,16 +27,20 @@ export function ListingSummary({
             <NextTime resource={r} now={now} timeFilters={timeFilters} />
           </>
         ) : (
-          t(
-            r.kind === "provider"
-              ? "Contact this practice to confirm services and new-patient appointments."
-              : "Contact the intake team to confirm the right program, eligibility and availability.",
-          )
+          r.services.slice(0, 3).join(" · ") || t("Services not reported")
         )}
       </p>
       <p>
-        {r.formats.map(t).join(" · ")} · {r.city}, {r.state}
+        {[
+          r.meeting ? t(attendanceLabel(r)) : r.formats.map(t).join(" · "),
+          onlineOnly ? "" : place,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
+      {r.meeting && !onlineOnly && r.practical?.entrance && (
+        <p>{r.practical.entrance}</p>
+      )}
       <p className="small muted">
         {t("Source reviewed")}: <SourceDate value={r.sourceCheckedAt} />.{" "}
         {t("Confirm current details before attending.")}
@@ -77,16 +85,6 @@ export function MeetingSchedule({
           "The next occurrence uses your selected search time zone, or your device time zone. The recurring schedule uses the group's source time zone. Confirm schedule changes with the group.",
         )}
       </p>
-      {r.meeting.joinUrl && (
-        <a
-          className="primary"
-          href={r.meeting.joinUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {t("Join online")}
-        </a>
-      )}
       <p lang="en">
         {r.meeting.notes ||
           t(

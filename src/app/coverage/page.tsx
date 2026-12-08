@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MeetingCoveragePilot from "@/components/meeting-coverage-pilot";
 import { getCountyCoverage } from "@/lib/county-coverage";
 import { regionStates, stateNames } from "@/lib/region";
 import { getCoverage } from "@/lib/coverage";
@@ -162,6 +163,7 @@ export default async function Page({
           </Link>
         )}
       </nav>
+      <MeetingCoveragePilot />
       <h2>How to read these counts</h2>
       <p>
         Locations are assigned to Census county boundaries. ZIP and city

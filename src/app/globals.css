@@ -2419,6 +2419,31 @@ button:disabled {
   font-size: 12px;
   font-weight: 600;
 }
+.resource-quick-actions.listing-actions a:first-child {
+  color: white;
+  background: var(--view-action, var(--green));
+  border-color: transparent;
+}
+.resource-quick-actions.listing-actions a:first-child:hover {
+  background: var(--view-action-hover, #246354);
+}
+.detail-actions.listing-actions a {
+  min-height: 44px;
+}
+.listing-card-facts {
+  margin-bottom: 10px;
+}
+.listing-card-facts .meeting-tag {
+  font-size: 12px;
+}
+.result-payment {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 10px;
+}
+.result-payment p {
+  margin-bottom: 4px;
+}
 .source-review {
   font-size: 11px;
   color: var(--view-muted, #52644f);

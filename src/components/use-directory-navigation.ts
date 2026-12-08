@@ -84,7 +84,7 @@ export function useDirectoryNavigation(
       publicLink.searchParams.delete("county");
       publicLink.searchParams.delete("state");
       history.replaceState(
-        history.state,
+        { ...history.state, atlasDirectory: initial },
         "",
         publicLink.pathname + publicLink.search + publicLink.hash,
       );
@@ -106,7 +106,7 @@ export function useDirectoryNavigation(
       publicLink.searchParams.delete("place");
       publicLink.searchParams.delete("state");
       history.replaceState(
-        history.state,
+        { ...history.state, atlasDirectory: initial },
         "",
         publicLink.pathname + publicLink.search + publicLink.hash,
       );

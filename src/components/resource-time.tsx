@@ -32,11 +32,18 @@ export function NextTime({
   const { language, t } = useLanguage();
   if (!resource.meeting) return null;
   const next = now ? nextMeeting(resource, now, timeFilters) : null;
+  const period =
+    timeFilters?.meetingWindow === "tonight"
+      ? "Tonight"
+      : timeFilters?.meetingWindow === "tomorrow-morning"
+        ? "Tomorrow morning"
+        : "";
   return (
     <>
       {next
-        ? new Intl.DateTimeFormat(language === "es" ? "es-US" : "en-US", {
-            weekday: "short",
+        ? (period ? t(period) + " · " : "") +
+          new Intl.DateTimeFormat(language === "es" ? "es-US" : "en-US", {
+            weekday: period ? undefined : "short",
             hour: "numeric",
             minute: "2-digit",
             timeZoneName: "short",

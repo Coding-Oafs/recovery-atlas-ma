@@ -26,6 +26,10 @@ Public street addresses are deduplicated and sent to the Census batch geocoder, 
 
 `/coverage` reports county-level physical resources, approximate pins and explicit gaps. `/coverage/cities` reports source and postal community names. Global online meetings are counted separately. County/city links open matching directory filters. `/admin/sources` shows job health, missing publisher rows and geocoding backlog. `/admin/quality` retains proposed changes and manual conflicts.
 
+The meeting attendance pilot on `/coverage` uses the 2025 Census boundaries for Suffolk, Middlesex, Norfolk and Alameda counties. Counts use distinct published listing IDs with address-level points in the county interior. The denominators exclude approximate and unassigned points. AA Boston and East Bay Intergroup publish local meeting directories and are linked alongside the pilot. Reviewers should compare 20 scheduled meeting records per area with the official listings and record the review date, sample size, confirmed fields and unresolved discrepancies. Use the existing source approval process for any new automated import.
+
+Apply `db/020_structured_corrections.sql` to preview and production before deploying the new corrections inbox. A reviewer can resolve a batch of reports for the same resource and issue. The audit event stores the exact submission IDs that changed status. Reports arriving after the reviewed batch stay pending. Review a source or other public evidence before applying a change to a listing.
+
 ## Validation and recovery
 
 Run `npm test`, `npm run typecheck`, `npm run data:check`, `npm run build` and the browser suite. Live regression checks must include Palo Alto at 50/100 miles, every state/DC provider presence, priority-state AA counts, territory treatment/meeting gaps, county/city deep links, online access without pins, and unknown-mode matching.
