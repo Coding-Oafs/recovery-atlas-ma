@@ -65,6 +65,7 @@ import { publicSiteUrl } from "@/lib/site";
 import { useSaved } from "./saved-provider";
 import AccountButton from "./account-panel";
 import SavedActions from "./saved-actions";
+import PwaInstall from "./pwa-install";
 import Link from "next/link";
 import { useLanguage, T } from "./language-provider";
 const RecoveryMap = dynamic(() => import("./region-map"), {
@@ -632,6 +633,7 @@ export default function Directory({
               {t("Support for daily life")}
             </Link>
           </div>
+          <PwaInstall />
           <GuidedFinder filters={filters} onApply={applyDiscovery} />
           <div className="search-bar">
             <label className="keyword-field">
@@ -2104,3 +2106,4 @@ export default function Directory({
     </>
   );
 }
+

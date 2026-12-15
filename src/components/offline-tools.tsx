@@ -1,12 +1,44 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useSaved } from "./saved-provider";
+import { useLanguage } from "./language-provider";
+
+const CACHE = "atlas-public-v2";
+const OFFLINE_ASSETS = ["/pwa/offline.html", "/pwa/offline.js", "/pwa/offline.css"];
+async function ensureOfflineReady() {
+  if (!("serviceWorker" in navigator) || !("caches" in window)) throw Error("Offline storage is unavailable in this browser. Download a file instead.");
+  const registration = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+  if (registration.active) void registration.update().catch(() => {});
+  // Wait for the versioned shell rather than reporting success for a broken or old worker.
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const available = await Promise.all(OFFLINE_ASSETS.map(path => caches.match(path, { cacheName: CACHE })));
+    if (available.every(Boolean) && registration.active && navigator.serviceWorker.controller) return;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  throw Error("Offline mode is still preparing. Try again while connected, or download a file instead.");
+}
 export function OfflineSetup() {
+  const [offline, setOffline] = useState(false);
+  const { language } = useLanguage();
   useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
     if ("serviceWorker" in navigator)
-      void navigator.serviceWorker.register("/sw.js").catch(() => {});
+      void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
   }, []);
-  return null;
+  if (!offline) return null;
+  return (
+    <div className="pwa-offline-notice" role="status">
+      {language === "es" ? "Sin conexión. Los recursos en vivo no están disponibles." : "You’re offline. Live results may be unavailable."}{" "}
+      <a href="/offline">{language === "es" ? "Abrir copia guardada" : "Open offline resources"}</a>
+    </div>
+  );
 }
 export function OfflineSave({ resourceIds }: { resourceIds?: string[] } = {}) {
   const { saved: allSaved, loading, syncing } = useSaved(),
@@ -35,24 +67,12 @@ export function OfflineSave({ resourceIds }: { resourceIds?: string[] } = {}) {
               }),
               d = await r.json();
             if (!r.ok) throw Error(d.error);
+            if (!Array.isArray(d.resources) || !d.resources.length || Number.isNaN(Date.parse(d.exportedAt)))
+              throw Error("No valid resources were returned. Try again while connected.");
+            await ensureOfflineReady();
             localStorage.setItem("atlas:offline:resources", JSON.stringify(d));
-            const response = await fetch("/offline");
-            const html = await response.text();
-            const cache = await caches.open("atlas-public-v1");
-            await cache.put(
-              "/offline",
-              new Response(html, { headers: { "Content-Type": "text/html" } }),
-            );
-            for (const match of html.matchAll(
-              /(?:src|href)="([^" ]+\/_next\/static\/[^" ]+|\/_next\/static\/[^" ]+)"/g,
-            )) {
-              const u = new URL(match[1], location.origin);
-              if (u.origin === location.origin)
-                await cache.add(u.href).catch(() => {});
-            }
-            await cache.add("/fonts/fonts.css").catch(() => {});
             setNotice(
-              "Offline copy saved. Open Offline resources to check it while you are still connected.",
+              "Offline copy saved on this device. Open Offline resources to check it. If you install the app, create a new copy inside it.",
             );
           } catch (e) {
             setNotice(
@@ -74,3 +94,4 @@ export function OfflineSave({ resourceIds }: { resourceIds?: string[] } = {}) {
     </details>
   );
 }
+
