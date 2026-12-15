@@ -113,3 +113,8 @@ Opening a mapped listing automatically centers and highlights its location, incl
 Results prioritize meetings and programs over NPPES registry records by default. **All listings equally** removes that priority; registry results remain searchable in either mode. Cards expose available joining, telephone and directions links and the source-review date. Review-due badges describe source freshness, not current availability or independent clinical verification.
 
 Run browser checks with `npx playwright install --with-deps chromium webkit` followed by `npm run test:browser`. The suite starts a local snapshot-backed app with no database credentials and runs desktop Chromium, mobile Chromium and mobile WebKit. CI runs the same suite on pull requests and main. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can select an already-installed Chromium for local testing.
+
+## Install on iPhone and other devices
+
+Recovery Atlas supports standalone installation through a browser. Tap **Install app** in the directory for instructions; on iPhone, use Safari → Share → Add to Home Screen. Create an optional offline device copy in Saved after launching the installed app. See [PWA installation, privacy and release checks](docs/PWA.md).
+

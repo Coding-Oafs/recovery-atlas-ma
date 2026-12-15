@@ -2726,3 +2726,55 @@ button:disabled {
 [data-view-mode="dark"] .maplibregl-ctrl-icon {
   filter: invert(1);
 }
+
+/* Recovery Atlas PWA: safe areas, touch targets and install utilities. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.pwa-tools { margin: 10px 0 16px; }
+.pwa-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.pwa-actions .secondary { min-height:44px; }
+.pwa-actions .pwa-mobile-community { display:none; }
+.pwa-install-help {
+  margin-top:10px; padding:16px; max-width:580px;
+  border:1px solid var(--line); border-radius:10px; background:var(--white);
+}
+.pwa-install-help h2 { font-size:17px; margin-bottom:10px; }
+.pwa-install-help p { font-size:14px; margin:8px 0; }
+.pwa-install-help svg { vertical-align:middle; }
+.pwa-install-help button { min-height:44px; }
+.pwa-offline-notice {
+  padding:12px 5%; background:var(--soft); color:var(--ink);
+  border-bottom:1px solid var(--line); font-size:14px;
+}
+.pwa-offline-notice a { font-weight:650; }
+@media (max-width: 760px) {
+  .pwa-actions .pwa-mobile-community { display:inline-flex; }
+  .pwa-actions .secondary { flex:1 1 auto; font-size:13px; }
+  .mobile-view-switch { bottom:calc(12px + env(safe-area-inset-bottom)); }
+  .mobile-view-switch button { min-height:44px; font-size:13px; }
+  .comparison-tray { bottom:calc(76px + env(safe-area-inset-bottom)); }
+  .site-footer { padding-bottom:calc(95px + env(safe-area-inset-bottom)); }
+  .modal, .modal.wide {
+    width: min(calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)), 650px);
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overscroll-behavior:contain;
+  }
+  input:not([type="checkbox"]):not([type="radio"]),
+  select, textarea,
+  .radius-field select, .filter-select select, .account-panel input,
+  .community-page input, .community-page select, .community-page textarea {
+    font-size:16px;
+  }
+  .radius-field { width:100px; }
+  .filter-select select { min-height:44px; max-width: min(190px, 64vw); }
+  .site-header { min-height:80px; height:auto; flex-wrap:wrap; }
+  .brand { min-width:0; }
+  .saved-nav, .account-nav, .icon-button, .save-button, .more-filter,
+  .category-tabs button, .reset-button, .search-submit { min-height:44px; }
+  .locate-button, .modal .icon-button, .save-button { min-width:44px; }
+  .language-switch select { min-height:44px; width:auto; max-width:100%; }
+  .language-switch { justify-content:space-between; }
+  .search-bar, .location-form, .keyword-field, .location-field { min-width:0; }
+}
+
