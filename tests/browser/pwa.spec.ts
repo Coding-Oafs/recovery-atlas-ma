@@ -5,7 +5,7 @@ test("manifest, icons, Apple metadata and mobile install instructions", async ({
   expect(response.ok()).toBeTruthy();
   const manifest = await response.json();
   expect(manifest).toMatchObject({ id: "/", scope: "/", start_url: "/", display: "standalone", name: "Recovery Atlas" });
-  for (const [url, size] of [["/pwa/icon-192.png", 192], ["/pwa/icon-512.png", 512], ["/pwa/maskable-512.png", 512], ["/pwa/apple-touch-icon.png", 180]] as const) {
+  for (const [url, size] of [["/pwa/icon-192-v2.png", 192], ["/pwa/icon-512-v2.png", 512], ["/pwa/maskable-512-v2.png", 512], ["/pwa/apple-touch-icon-v2.png", 180]] as const) {
     const image = await request.get(url);
     expect(image.ok()).toBeTruthy();
     const bytes = await image.body();
@@ -13,7 +13,7 @@ test("manifest, icons, Apple metadata and mobile install instructions", async ({
     expect(bytes.readUInt32BE(20)).toBe(size);
   }
   await page.goto("/");
-  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/pwa/apple-touch-icon.png");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "/pwa/apple-touch-icon-v2.png");
   await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/);
   // On iPhone, where the native install prompt is unavailable, show instructions.
   if (test.info().project.name === "mobile-webkit") {
@@ -44,8 +44,8 @@ test("offline launch displays explicit snapshot, removes it and reconnects witho
   await expect(page.getByText(/not live/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sample saved meeting" })).toBeVisible();
   await expect(page.getByText(/Saved schedule: Monday/)).toBeVisible();
-  const keys = await page.evaluate(async () => (await (await caches.open("atlas-public-v2")).keys()).map(r => new URL(r.url).pathname));
-  expect(keys.sort()).toEqual(["/pwa/apple-touch-icon.png", "/pwa/icon-192.png", "/pwa/icon-512.png", "/pwa/maskable-512.png", "/pwa/offline.css", "/pwa/offline.html", "/pwa/offline.js"].sort());
+  const keys = await page.evaluate(async () => (await (await caches.open("atlas-public-v3")).keys()).map(r => new URL(r.url).pathname));
+  expect(keys.sort()).toEqual(["/pwa/apple-touch-icon-v2.png", "/pwa/icon-192-v2.png", "/pwa/icon-512-v2.png", "/pwa/maskable-512-v2.png", "/pwa/offline.css", "/pwa/offline.html", "/pwa/offline.js"].sort());
   await page.getByRole("button", { name: "Remove offline copy from this device" }).click();
   await expect(page.getByText(/No offline copy is stored/)).toBeVisible();
   await context.setOffline(false);

@@ -1,11 +1,11 @@
 /* The offline shell is static. Never cache HTML from Next.js, API responses,
  * location/search requests, map tiles, saved exports, profiles or messages. */
-const CACHE = "atlas-public-v2";
+const CACHE = "atlas-public-v3";
 const SHELL = "/pwa/offline.html";
 const ASSETS = [
   SHELL, "/pwa/offline.js", "/pwa/offline.css",
-  "/pwa/icon-192.png", "/pwa/icon-512.png",
-  "/pwa/maskable-512.png", "/pwa/apple-touch-icon.png"
+  "/pwa/icon-192-v2.png", "/pwa/icon-512-v2.png",
+  "/pwa/maskable-512-v2.png", "/pwa/apple-touch-icon-v2.png"
 ];
 const PUBLIC_PAGES = new Set(["/", "/offline", "/saved", "/support", "/coverage", "/coverage/cities"]);
 self.addEventListener("install", event => {
@@ -46,3 +46,13 @@ self.addEventListener("fetch", event => {
   })());
 });
 
+// No payload content or caller-supplied links are rendered on a shared screen.
+self.addEventListener("push", event => {
+  event.waitUntil(self.registration.showNotification("Personal reminder", {
+    body: "You set a reminder for now.", tag: "atlas-personal-reminder", icon: "/pwa/icon-192-v2.png"
+  }));
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow("/reminders"));
+});

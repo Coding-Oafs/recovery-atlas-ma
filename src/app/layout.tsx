@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   applicationName: "Recovery Atlas",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Recovery Atlas", statusBarStyle: "default" },
-  icons: { apple: [{ url: "/pwa/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
+  icons: { apple: [{ url: "/pwa/apple-touch-icon-v2.png", sizes: "180x180", type: "image/png" }] },
   formatDetection: { telephone: false },
   robots: { index: true, follow: true },
 };

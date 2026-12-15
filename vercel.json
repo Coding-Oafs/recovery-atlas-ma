@@ -1,5 +1,7 @@
 {
-  "regions": ["iad1"],
+  "regions": [
+    "iad1"
+  ],
   "crons": [
     {
       "path": "/api/maintenance",
@@ -60,6 +62,10 @@
     {
       "path": "/api/coverage-jobs/map",
       "schedule": "45 8 * * *"
+    },
+    {
+      "path": "/api/reminders/dispatch",
+      "schedule": "* * * * *"
     }
   ]
 }

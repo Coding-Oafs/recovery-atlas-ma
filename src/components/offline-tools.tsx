@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useSaved } from "./saved-provider";
 import { useLanguage } from "./language-provider";
 
-const CACHE = "atlas-public-v2";
+const CACHE = "atlas-public-v3";
 const OFFLINE_ASSETS = ["/pwa/offline.html", "/pwa/offline.js", "/pwa/offline.css"];
 async function ensureOfflineReady() {
   if (!("serviceWorker" in navigator) || !("caches" in window)) throw Error("Offline storage is unavailable in this browser. Download a file instead.");
