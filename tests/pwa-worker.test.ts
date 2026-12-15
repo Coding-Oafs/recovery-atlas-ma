@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 const worker = readFileSync("public/sw.js", "utf8");
 const origin = "https://atlas.test";
 const shell = "/pwa/offline.html";
-const assets = [shell, "/pwa/offline.js", "/pwa/offline.css", "/pwa/icon-192.png", "/pwa/icon-512.png", "/pwa/maskable-512.png", "/pwa/apple-touch-icon.png"];
+const assets = [shell, "/pwa/offline.js", "/pwa/offline.css", "/pwa/icon-192-v2.png", "/pwa/icon-512-v2.png", "/pwa/maskable-512-v2.png", "/pwa/apple-touch-icon-v2.png"];
 type TestEvent = {
   request?: { url: string; method: string; mode: string };
   waitUntil: (promise: Promise<unknown>) => void;
@@ -73,7 +73,7 @@ test("precache is atomic; activation removes only old Atlas caches", async () =>
   assert.deepEqual([...f.contents.keys()].sort(), [...assets].sort());
   assert.equal(f.skipped, true);
   await f.lifecycle("activate");
-  assert.deepEqual([...f.names].sort(), ["atlas-public-v2", "unrelated"]);
+  assert.deepEqual([...f.names].sort(), ["atlas-public-v3", "unrelated"]);
   assert.equal(f.claimed, true);
   const failure = fixture(true);
   await assert.rejects(failure.lifecycle("install"), /missing shell/);

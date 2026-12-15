@@ -90,6 +90,7 @@ export default function AddCalendar({
           controls the event’s privacy and reminders.
         </T>{" "}
       </p>
+      <p><a className="text-link" href={"/reminders#at="+(links.start.getTime()-10*60000)}>{t("Set an iPhone reminder for this meeting")}</a></p>
       <div className="saved-tool-buttons">
         <a
           className="secondary"
@@ -164,3 +165,4 @@ export default function AddCalendar({
     </details>
   );
 }
+

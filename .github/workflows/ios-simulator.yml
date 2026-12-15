@@ -1,0 +1,14 @@
+name: Native iPhone simulator
+on:
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios-simulator.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-launch:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: bash ios/check-simulator.sh

@@ -8,7 +8,7 @@ On iPhone: open the production URL in Safari, tap Share (or More → Share), cho
 
 The service worker precaches only a small self-contained public offline shell and icons. It never caches live directory HTML, Next.js flight data, API responses, search/location queries, maps, account pages, profiles, messages, or export responses. Live public page navigation is network-first; if unavailable, the static shell is shown. Saved listings are an explicit local device copy created through Saved → Keep an optional offline copy. The copy includes the export timestamp and source review dates; it is not a live schedule. Verify details with the original source before travel. Sign-out does not clear an explicitly saved device copy; use Remove offline copy on the offline screen. Safari and installed web apps may use separate storage: create a fresh copy inside the installed app. OS/browser storage pressure may remove copies.
 
-The new worker atomically precaches its shell before claiming control and removes only older Atlas public caches. Change the CACHE identifier and update offline-tools.tsx when the offline shell changes. No push permissions are requested; notifications would require a separate opt-in backend and privacy review. Calendar reminders already provided by the directory remain opt-in.
+The new worker atomically precaches its shell before claiming control and removes only older Atlas public caches. Change the CACHE identifier and update offline-tools.tsx when the offline shell changes. Push permission is requested only from the optional Reminders screen. See [iPhone reminders](IPHONE_REMINDERS.md) for opt-in, delivery and removal. Calendar reminders already provided by the directory remain opt-in.
 
 ## Release checks
 
@@ -20,5 +20,5 @@ The new worker atomically precaches its shell before claiming control and remove
 
 ## Native release later
 
-A future iOS wrapper or native build should retain the same public links and backend, support app-specific navigation, passkeys and accessibility, and assess Apple distribution requirements, privacy disclosures, moderation, and data retention before TestFlight or App Store submission.
+The native SwiftUI beta is in [ios/](../ios/README.md). Any public release should retain the same public links and backend, support app-specific navigation, passkeys and accessibility, and assess Apple distribution requirements, privacy disclosures, moderation, and data retention before TestFlight or App Store submission.
 
