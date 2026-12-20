@@ -65,6 +65,8 @@ import { publicSiteUrl } from "@/lib/site";
 import { useSaved } from "./saved-provider";
 import AccountButton from "./account-panel";
 import SavedActions from "./saved-actions";
+import { SavedSearchControls } from "./saved-searches";
+import type { SavedSearchCriteria } from "@/lib/saved-search";
 import PwaInstall from "./pwa-install";
 import Link from "next/link";
 import { useLanguage, T } from "./language-provider";
@@ -519,6 +521,19 @@ export default function Directory({
       setLocating(false);
     }
   }
+  function applySavedSearch(criteria: SavedSearchCriteria) {
+    pendingScroll.current = true;
+    setFilters(criteria.filters);
+    setLocation("");
+    setLocationLabel(criteria.locationLabel);
+    setMobileView("list");
+    setMore(true);
+    setMessage("");
+    setLimit(20);
+    setHighlight(null);
+    setMapSelection(null);
+    restart();
+  }
   function reset() {
     setFilters({ ...defaultFilters, timeZone: viewerZone });
     setLocation("");
@@ -869,6 +884,11 @@ export default function Directory({
               {t("More filters")}
               {activeCount ? <span>{activeCount}</span> : null}
             </button>
+            <SavedSearchControls
+              current={{ version: 1, filters, locationLabel: filters.bounds ? "" : locationLabel }}
+              onApply={applySavedSearch}
+              disabled={!navigation.ready || locating}
+            />
             {activeCount ||
             filters.query ||
             filters.center ||

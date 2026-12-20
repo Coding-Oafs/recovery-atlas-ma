@@ -2778,3 +2778,34 @@ body {
   .search-bar, .location-form, .keyword-field, .location-field { min-width:0; }
 }
 
+
+/* Private saved search controls use the active view palette. */
+.saved-search-panel .inline-form label {
+  min-width: min(100%, 180px);
+}
+.saved-search-panel .saved-search-card {
+  margin: 0;
+}
+.saved-search-card h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.saved-search-card .inline-form {
+  margin-top: 12px;
+}
+.saved-search-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.saved-search-actions > p {
+  flex-basis: 100%;
+}
+.saved-search-actions button,
+.saved-search-actions a {
+  min-height: 44px;
+}
+#saved-searches {
+  scroll-margin-top: 18px;
+}

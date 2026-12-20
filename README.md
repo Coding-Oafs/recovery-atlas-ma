@@ -118,3 +118,7 @@ Run browser checks with `npx playwright install --with-deps chromium webkit` fol
 
 Recovery Atlas supports standalone installation through a browser. Tap **Install app** in the directory for instructions; on iPhone, use Safari → Share → Add to Home Screen. Create an optional offline device copy in Saved after launching the installed app. See [PWA installation, privacy and release checks](docs/PWA.md).
 
+
+### Saved searches
+
+Signed-in users can open **Saved searches** next to the directory filters, name the current search, and run, rename, replace its filters, or remove it later. **Your account → Saved searches** also lists searches. Up to 50 named searches are private to each account and available across signed-in devices. Saved criteria include the selected location/radius or map area, keywords, advanced filters, and time zone. A relative window such as Today is evaluated at the time of reopening; a specific date stays fixed. Searches always open on page one with fresh results. Saving is explicit; no automatic search history or result snapshots are created. Apply migration 021 before deploying this feature.
