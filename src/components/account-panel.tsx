@@ -179,6 +179,9 @@ export function AccountPanel() {
           <Link className="primary" href="/community">
             Your profile & peer messages
           </Link>
+          <Link className="secondary" href="/saved#saved-searches">
+            Saved searches
+          </Link>
           <SavedActions />
           <details className="account-section">
             <summary>Organization listing updates</summary>

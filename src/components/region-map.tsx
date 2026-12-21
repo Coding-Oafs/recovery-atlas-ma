@@ -442,7 +442,19 @@ export default function RegionMap({
   }, [center, ready]);
   useEffect(() => {
     if (!ready || !map.current || center || selectedResource) return;
-    const b = stateBounds[filters.state as keyof typeof stateBounds];
+    const b =
+      filters.bounds ?? stateBounds[filters.state as keyof typeof stateBounds];
+    // Restoring a saved map-area filter should also return to that area.
+    // When the user just selected the current viewport, leave its zoom alone.
+    if (
+      filters.bounds &&
+      map.current
+        .getBounds()
+        .toArray()
+        .flat()
+        .every((v, i) => Math.abs(v - filters.bounds![i]) < 0.000001)
+    )
+      return;
     if (b)
       map.current.fitBounds(
         [
@@ -451,7 +463,7 @@ export default function RegionMap({
         ],
         { padding: 35, duration: 700 },
       );
-  }, [filters.state, ready, center, selectedResource]);
+  }, [filters.state, filters.bounds, ready, center, selectedResource]);
   useEffect(() => {
     if (!ready) return;
     const r = resources.find((r) => r.id === highlight);

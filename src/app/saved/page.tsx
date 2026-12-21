@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { useSaved } from "@/components/saved-provider";
 import SavedActions from "@/components/saved-actions";
+import { SavedSearches } from "@/components/saved-searches";
 type Collection = { id: string; name: string };
 type Item = { id: string; name: string; collectionId: string | null };
 export default function Page() {
@@ -67,7 +68,12 @@ export default function Page() {
       <Link className="text-link" href="/">
         ← Explore resources
       </Link>
-      <h1>Organize your saved resources</h1>
+      <h1>Your saved resources and searches</h1>
+      <section className="account-section" id="saved-searches" aria-labelledby="saved-searches-title">
+        <h2 id="saved-searches-title">Saved searches</h2>
+        <SavedSearches />
+      </section>
+      <h2>Organize your saved resources</h2>
       {loading || (user && loadedFor !== user.id) ? (
         <p>Loading…</p>
       ) : !user ? (
