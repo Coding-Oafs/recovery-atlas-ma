@@ -5,6 +5,11 @@ import {
   type SavedSearch,
 } from "../../src/lib/saved-search";
 
+// These tests deliberately mock the account API. Keep the PWA worker out of
+// this suite so WebKit cannot bypass the interception after it claims the page.
+// The worker itself is covered separately by the PWA browser tests.
+test.use({ serviceWorkers: "block" });
+
 const id = "f78c34c1-302a-4b68-bf37-3a5df970ac49";
 
 async function setup(page: Page, signedIn = true) {
@@ -15,6 +20,7 @@ async function setup(page: Page, signedIn = true) {
     asOf: string;
   }> = [];
   let fail = false;
+  await page.route("**/sw.js", (route) => route.abort());
   await page.route("**/api/auth/**", (route) =>
     route.fulfill({
       json: signedIn
