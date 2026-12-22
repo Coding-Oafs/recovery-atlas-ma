@@ -18,7 +18,7 @@
     "@neondatabase/serverless": "latest",
     "@radix-ui/react-dialog": "latest",
     "@touch4it/ical-timezones": "1.9.0",
-    "better-auth": "1.7.14",
+    "better-auth": "1.7.31",
     "cheerio": "1.2.0",
     "lucide-react": "latest",
     "maplibre-gl": "6.15.0",
