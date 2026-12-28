@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#174c42"/><path d="M42 18 36 36 18 42l6-18Z" fill="#f2c68b"/><circle cx="30" cy="30" r="4" fill="#174c42"/><path d="m46 46-9-9" stroke="#f8f7f2" stroke-width="3" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Recovery Atlas — Wayfinder</title>
+  <defs>
+    <linearGradient id="field" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#1e584b"/><stop offset="1" stop-color="#092e2b"/></linearGradient>
+    <clipPath id="pin"><path d="M64 18c-20 0-35 14-35 34 0 20 19 41 35 58 16-17 35-38 35-58 0-20-15-34-35-34z"/></clipPath>
+  </defs>
+  <path fill="url(#field)" d="M0 0h128v128H0z"/>
+  <g clip-path="url(#pin)">
+    <path fill="#f5e9c9" d="M20 12h88v100H20z"/>
+    <circle cx="72" cy="40" r="10" fill="#d58a3c"/>
+    <path d="M20 63 49 39l21 20 16-11 22 11v54H20z" fill="#8eaa89"/>
+    <path d="M20 75c16-2 27-15 46-16 18-1 29 7 42 4v51H20z" fill="#376c57"/>
+    <path d="M65 60c21 7-23 10-20 23 2 8 20 15 17 27h9c12-15-8-24-12-30-5-7 24-13 6-20z" fill="#ffe3a7"/>
+  </g>
+  <path d="M64 18c-20 0-35 14-35 34 0 20 19 41 35 58 16-17 35-38 35-58 0-20-15-34-35-34z" fill="none" stroke="#f5e9c9" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

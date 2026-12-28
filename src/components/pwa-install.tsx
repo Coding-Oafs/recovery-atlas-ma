@@ -66,6 +66,7 @@ export default function PwaInstall() {
             <Download size={17} /> {spanish ? "Instalar app" : "Install app"}
           </button>
         )}
+        {installed && <a className="secondary" href="/reminders">{spanish ? "Recordatorios" : "Reminders"}</a>}
         <a className="secondary" href="/offline">
           <Bookmark size={17} /> {spanish ? "Recursos sin conexión" : "Offline resources"}
         </a>
